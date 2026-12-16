@@ -26,3 +26,36 @@ object CustomerInfoCtorFingerprint : Fingerprint (
         "Z"
     )
 )
+
+object ObfuscatedEntitlementInfosCtorFingerprint : Fingerprint(
+    classFingerprint = Fingerprint(
+        strings = listOf("null cannot be cast to non-null type com.revenuecat.purchases.EntitlementInfos")
+    ),
+    name = "<init>",
+    parameters = listOf("Ljava/util/Map;", "L")
+)
+
+object ObfuscatedEntitlementInfoCtorFingerprint : Fingerprint(
+    classFingerprint = Fingerprint(
+        strings = listOf("null cannot be cast to non-null type com.revenuecat.purchases.EntitlementInfo")
+    ),
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Z",
+        "Z",
+        "L",
+        "Ljava/util/Date;",
+        "Ljava/util/Date;",
+        "Ljava/util/Date;",
+        "L",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Z",
+        "Ljava/util/Date;",
+        "Ljava/util/Date;",
+        "L",
+        "Lorg/json/JSONObject;",
+        "L"
+    )
+)

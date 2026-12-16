@@ -8,21 +8,18 @@ package hoodles.morphe.patches.bunpo.premium
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.all.misc.extension.activityOnCreateExtensionHook
 import hoodles.morphe.compatibility.Compat
-import hoodles.morphe.patches.bunpo.shared.stripPairipPatch
-import hoodles.morphe.patches.shared.revenuecat.getAddEntitlementPatch
-import hoodles.morphe.util.requireArm64
+import hoodles.morphe.patches.shared.revenuecat.getAddObfuscatedEntitlementPatch
 
-val addEntitlementPatch = getAddEntitlementPatch("platinum",
+val addEntitlementPatch = getAddObfuscatedEntitlementPatch("platinum",
     activityOnCreateExtensionHook("/SplashActivity;")
 )
 
 val enablePremiumPatch = bytecodePatch(
     name = "Enable Platinum",
-    description = "Enables app features locked behind the subscription paywall. Requirements: arm64-v8a, strict apk version"
+    description = "Enables app features locked behind the subscription paywall. Requirements: strict apk version"
 ) {
     compatibleWith(Compat.BUNPO)
 
-    availability(requireArm64())
-
-    dependsOn(stripPairipPatch, addEntitlementPatch)
+    // Bunpo 3.32.1+ no longer ships Pairip, so stripPairipPatch and the arm64-only requirement were dropped.
+    dependsOn(addEntitlementPatch)
 }

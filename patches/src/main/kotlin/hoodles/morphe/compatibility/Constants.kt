@@ -43,7 +43,7 @@ object Compat {
         name = "Bunpo",
         packageName = "com.bunpoapp",
         appIconColor = 0xfdfdfd,
-        targets = listOf(AppTarget("3.23.1"))
+        targets = listOf(AppTarget("3.32.1"))
     )
 
     val BUSUU = Compatibility(

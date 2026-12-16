@@ -1,0 +1,68 @@
+name: Build patches
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  build:
+    name: Build and release .mpp
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Configure GitHub Packages credentials
+        env:
+          GPR_USER: ${{ github.actor }}
+          GPR_KEY: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$HOME/.gradle"
+          {
+            echo "gpr.user=$GPR_USER"
+            echo "gpr.key=$GPR_KEY"
+          } >> "$HOME/.gradle/gradle.properties"
+
+      - name: Generate Pairip extensions
+        run: ./gradlew codegen --no-daemon
+
+      - name: Build patches
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Locate .mpp
+        id: mpp
+        run: |
+          file=$(ls patches/build/libs/patches-*.mpp | grep -v -e sources -e javadoc | head -n 1)
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$file")" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="build-${{ github.run_number }}"
+          gh release create "$tag" "${{ steps.mpp.outputs.file }}" \
+            --title "$tag" \
+            --notes "Automated build of ${{ github.sha }}"

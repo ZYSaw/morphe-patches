@@ -21,3 +21,23 @@ fun getAddEntitlementPatch(entitlementName: String = "premium", activityOnCreate
         """.trimIndent())
     }
 }
+
+fun getAddObfuscatedEntitlementPatch(
+    entitlementName: String = "premium",
+    activityOnCreateExtensionHook: ExtensionHook = activityOnCreateExtensionHook()
+) = bytecodePatch {
+    val sharedExtensionPatch = sharedExtensionPatch(
+        "all/revenuecat",
+        activityOnCreateExtensionHook
+    )
+    dependsOn(sharedExtensionPatch)
+
+    execute {
+        val entitlementInfoType = ObfuscatedEntitlementInfoCtorFingerprint.method.definingClass
+        ObfuscatedEntitlementInfosCtorFingerprint.method.addInstructions(0, """
+            const-string v0, "$entitlementName"
+            const-class v1, $entitlementInfoType
+            invoke-static {p1, p2, v0, v1}, Lhoodles/morphe/extension/revenuecat/ObfuscatedPurchaseHelper;->addEntitlement(Ljava/util/Map;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Class;)V
+        """.trimIndent())
+    }
+}
