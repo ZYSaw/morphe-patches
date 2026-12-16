@@ -1,0 +1,37 @@
+/**
+ * Copyright 2026 Hoo-dles
+ * https://github.com/hoo-dles/morphe-patches
+ */
+
+package hoodles.morphe.patches.macrofactor.premium
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.all.misc.extension.activityOnCreateExtensionHook
+import app.morphe.patches.all.misc.extension.sharedExtensionPatch
+import app.morphe.patches.all.misc.fix.changepackageinstaller.changePackageInstallerPatch
+import hoodles.morphe.compatibility.Compat
+import hoodles.morphe.patches.macrofactor.shared.signature.spoofSignaturePatch
+import hoodles.morphe.util.requireRootMount
+
+internal val extensionPatch = sharedExtensionPatch(
+    "macrofactor",
+    activityOnCreateExtensionHook("/FlutterFragmentActivity;")
+)
+
+val enablePremiumPatch = bytecodePatch(
+    name = "Enable Premium (ROOT)",
+    description = "Enables app features locked behind the subscription paywall. Requirements: root mount"
+) {
+    compatibleWith(Compat.MACROFACTOR, Compat.MACROFACTOR_WORKOUTS)
+
+    availability(requireRootMount)
+
+    dependsOn(extensionPatch, spoofSignaturePatch, changePackageInstallerPatch())
+
+    execute {
+        BuildCustomerInfoFingerprint.method.addInstructions(0, """
+            invoke-static { p1 }, Lhoodles/morphe/extension/macrofactor/premium/EnablePremiumPatch;->updateCustomerInfo(Lorg/json/JSONObject;)V
+        """.trimIndent())
+    }
+}

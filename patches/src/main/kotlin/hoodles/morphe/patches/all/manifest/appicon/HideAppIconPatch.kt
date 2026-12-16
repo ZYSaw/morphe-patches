@@ -1,0 +1,60 @@
+/**
+ * Copyright 2026 Hoo-dles
+ * https://github.com/hoo-dles/morphe-patches
+ *
+ * Original code is credited to ReVanced:
+ * https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/all/misc/appicon/HideAppIconPatch.kt
+ */
+package hoodles.morphe.patches.all.manifest.appicon
+
+import app.morphe.patcher.patch.resourcePatch
+import app.morphe.util.asSequence
+import app.morphe.util.childElementsSequence
+import org.w3c.dom.Element
+import java.util.logging.Logger
+
+@Suppress("unused")
+val hideAppIconPatch = resourcePatch(
+    name = "Hide app icon",
+    description = "Hides the app icon from the Android launcher.",
+    default = false
+) {
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            var changed = false
+
+            val intentFilters = document.getElementsByTagName("intent-filter")
+            for (node in intentFilters.asSequence().filterIsInstance<Element>()) {
+                var hasMainAction = false
+                var launcherCategory: Element? = null
+
+                for (child in node.childElementsSequence()) {
+                    when (child.tagName) {
+                        "action" -> if (child.getAttribute("android:name") == "android.intent.action.MAIN") {
+                            hasMainAction = true
+                        }
+
+                        "category" -> if (child.getAttribute("android:name") == "android.intent.category.LAUNCHER") {
+                            launcherCategory = child
+                        }
+                    }
+                }
+
+                if (hasMainAction && launcherCategory != null) {
+                    launcherCategory.setAttribute("android:name", "android.intent.category.DEFAULT")
+
+                    val infoCategory = launcherCategory.cloneNode(true) as Element
+                    infoCategory.setAttribute("android:name", "android.intent.category.INFO")
+                    launcherCategory.parentNode.appendChild(infoCategory)
+
+                    changed = true
+                }
+            }
+
+            if (!changed) {
+                Logger.getLogger(this::class.java.name)
+                    .warning("No changes made: Did not find any launcher intent-filters to change.")
+            }
+        }
+    }
+}

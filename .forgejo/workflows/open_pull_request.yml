@@ -1,0 +1,33 @@
+name: Open a PR to main
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+env:
+  MESSAGE: Merge branch `${{ github.head_ref || github.ref_name }}` to `main`
+
+jobs:
+  pull-request:
+    name: Open pull request
+    runs-on: codeberg-tiny
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Open pull request
+        env:
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          PR_TITLE: 'chore: ${{ env.MESSAGE }}'
+          PR_BODY: 'This pull request will ${{ env.MESSAGE }}.'
+        run: |
+          curl -sS -X POST "${{ github.api_url }}/repos/${{ github.repository }}/pulls" \
+            -H "Authorization: token ${{ secrets.RELEASE_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d "$(jq -n \
+              --arg title "$PR_TITLE" \
+              --arg body "$PR_BODY" \
+              --arg head "$HEAD_BRANCH" \
+              '{title: $title, body: $body, head: $head, base: "main", draft: true}')"
